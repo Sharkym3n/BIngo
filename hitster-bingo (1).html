@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hitster Bingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1f1426;
+    --bg-soft:#2a1b38;
+    --surface:#33223f;
+    --surface-2:#3d2a4a;
+    --cream:#f4ecdf;
+    --muted:#c4b3d1;
+    --accent:#e8a33d;
+    --cat-decada:#4fbdba;
+    --cat-artista:#e8553d;
+    --cat-tiempo:#e8a33d;
+    --cat-cancion:#c44fa0;
+    --cat-rango:#7fb069;
+    --radius:20px;
+    --shadow:0 14px 34px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:radial-gradient(circle at 50% -10%, #3a2548 0%, var(--bg) 55%);
+    color:var(--cream);
+    font-family:'Space Grotesk',sans-serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  h1,h2,.display{font-family:'Fraunces',serif;}
+  button{font-family:inherit;}
+  button:focus-visible, input:focus-visible{outline:3px solid var(--accent); outline-offset:2px;}
+  .screen{display:none; min-height:100vh; padding:24px 18px 48px; max-width:480px; margin:0 auto; flex-direction:column;}
+  .screen.active{display:flex;}
+  .topbar{display:flex; align-items:center; gap:12px; margin-bottom:18px;}
+  .back-btn{
+    background:var(--surface); color:var(--cream); border:none; border-radius:50%;
+    width:40px; height:40px; font-size:18px; cursor:pointer; flex-shrink:0;
+  }
+  .topbar h2{margin:0; font-size:22px; font-weight:600;}
+
+  /* HOME */
+  #screen-home{align-items:stretch; justify-content:center; text-align:center;}
+  .logo-disc{
+    width:90px; height:90px; margin:0 auto 8px; border-radius:50%;
+    background:
+      radial-gradient(circle at 35% 30%, rgba(255,255,255,.85) 0 3%, transparent 4%),
+      radial-gradient(circle at 65% 25%, rgba(255,255,255,.6) 0 2.5%, transparent 3.5%),
+      radial-gradient(circle at 50% 55%, rgba(255,255,255,.5) 0 3%, transparent 4%),
+      radial-gradient(circle at 75% 65%, rgba(255,255,255,.7) 0 2%, transparent 3%),
+      radial-gradient(circle at 25% 70%, rgba(255,255,255,.4) 0 2.5%, transparent 3.5%),
+      conic-gradient(from 0deg, var(--cat-decada), var(--cat-artista), var(--cat-cancion), var(--cat-tiempo), var(--cat-decada));
+    box-shadow: var(--shadow);
+    animation: spin-slow 14s linear infinite;
+  }
+  @keyframes spin-slow{ to{ transform:rotate(360deg);} }
+  #screen-home h1{font-size:38px; font-weight:700; margin:6px 0 4px; line-height:1.05;}
+  #screen-home .sub{color:var(--muted); margin:0 0 28px; font-size:15px; line-height:1.4;}
+  .mode-card{
+    background:var(--surface); border:1px solid var(--surface-2); border-radius:var(--radius);
+    padding:20px; text-align:left; cursor:pointer; color:var(--cream); width:100%;
+    margin-bottom:14px; display:flex; align-items:center; gap:16px; box-shadow:var(--shadow);
+    transition:transform .15s ease, background .15s ease;
+  }
+  .mode-card:hover{ background:var(--surface-2); transform:translateY(-2px); }
+  .mode-card .emoji{font-size:30px;}
+  .mode-card .title{font-weight:700; font-size:18px; margin:0 0 2px;}
+  .mode-card .desc{font-size:13px; color:var(--muted); margin:0;}
+  .footnote{margin-top:auto; padding-top:24px; font-size:12.5px; color:var(--muted); line-height:1.5;}
+
+  /* LEVEL PILLS */
+  .level-row{display:flex; gap:8px; margin-bottom:20px;}
+  .pill{
+    flex:1; background:var(--surface); border:1px solid var(--surface-2); color:var(--muted);
+    border-radius:999px; padding:10px 12px; font-size:14px; font-weight:600; cursor:pointer;
+  }
+  .pill[aria-pressed="true"]{ background:var(--accent); color:#241608; border-color:var(--accent); }
+  .level-hint{font-size:12px; color:var(--muted); margin:-12px 0 18px;}
+
+  /* DJ SCREEN — más vistoso: luces de club, glow y flash */
+  #screen-dj{align-items:center; text-align:center; position:relative; overflow:hidden; z-index:1;}
+  #screen-dj::before{
+    content:""; position:absolute; inset:-25%; z-index:-2; filter:blur(50px); pointer-events:none;
+    background:
+      radial-gradient(circle at 18% 15%, rgba(79,189,186,.4), transparent 42%),
+      radial-gradient(circle at 82% 12%, rgba(232,85,61,.35), transparent 42%),
+      radial-gradient(circle at 50% 85%, rgba(196,79,160,.35), transparent 46%),
+      radial-gradient(circle at 88% 75%, rgba(232,163,61,.35), transparent 42%),
+      radial-gradient(circle at 10% 80%, rgba(127,176,105,.3), transparent 42%);
+    animation: drift 14s ease-in-out infinite alternate;
+  }
+  @keyframes drift{ 0%{ transform:translate(0,0) rotate(0deg) scale(1); } 100%{ transform:translate(-4%,3%) rotate(6deg) scale(1.08); } }
+  .live-badge{
+    display:inline-flex; align-items:center; gap:7px; background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.14); border-radius:999px; padding:5px 12px;
+    font-size:11.5px; letter-spacing:.06em; color:var(--muted); margin-bottom:6px;
+  }
+  .live-badge .dot{width:7px; height:7px; border-radius:50%; background:#ff5b5b; animation:dot-pulse 1.4s ease-in-out infinite;}
+  @keyframes dot-pulse{ 0%,100%{opacity:1; transform:scale(1);} 50%{opacity:.4; transform:scale(.75);} }
+
+  .ball-wrap{ margin:6px 0 26px; position:relative; width:240px; height:240px; display:flex; align-items:center; justify-content:center; }
+  .ball-wrap::before{
+    content:""; position:absolute; width:100%; height:100%; border-radius:50%;
+    background: conic-gradient(from 0deg,
+      transparent 0deg, rgba(232,163,61,.55) 10deg, transparent 18deg,
+      transparent 80deg, rgba(196,79,160,.5) 90deg, transparent 98deg,
+      transparent 170deg, rgba(79,189,186,.5) 180deg, transparent 188deg,
+      transparent 260deg, rgba(232,85,61,.5) 270deg, transparent 278deg,
+      transparent 360deg);
+    filter:blur(3px); animation: spin-slow 9s linear infinite;
+  }
+  .wheel-glow{
+    position:absolute; width:200px; height:200px; border-radius:50%; z-index:0;
+    pointer-events:none; animation: idle-glow 3s ease-in-out infinite;
+  }
+  @keyframes idle-glow{
+    0%,100%{ box-shadow:0 0 36px 4px rgba(232,163,61,.25); }
+    50%{ box-shadow:0 0 64px 12px rgba(232,163,61,.45); }
+  }
+  .wheel-pointer{
+    position:absolute; top:-10px; left:50%; transform:translateX(-50%); z-index:3;
+    font-size:28px; filter:drop-shadow(0 3px 5px rgba(0,0,0,.55)); line-height:1;
+  }
+  #wheel-svg{
+    width:200px; height:200px; position:relative; z-index:1; border-radius:50%;
+    transition: transform 3.4s cubic-bezier(.1,.85,.12,1);
+    filter:drop-shadow(0 16px 28px rgba(0,0,0,.5));
+    background:var(--bg-soft);
+  }
+  #wheel-svg text{ font-size:20px; user-select:none; }
+  .spin-btn{
+    background:linear-gradient(135deg, #f6c069, var(--accent));
+    color:#241608; border:none; border-radius:999px;
+    padding:17px 36px; font-size:18px; font-weight:700; cursor:pointer;
+    box-shadow:0 10px 26px rgba(232,163,61,.45), var(--shadow);
+    margin-bottom:22px; animation: pulse-glow 2.2s ease-in-out infinite;
+  }
+  .spin-btn:disabled{opacity:.6; cursor:default; animation:none;}
+  @keyframes pulse-glow{
+    0%,100%{ box-shadow:0 10px 26px rgba(232,163,61,.45), var(--shadow); }
+    50%{ box-shadow:0 10px 40px rgba(232,163,61,.8), var(--shadow); }
+  }
+  .reveal-panel{
+    width:100%; border-radius:var(--radius); padding:26px 16px; margin-bottom:18px;
+    background:var(--surface); border:1px solid var(--surface-2); min-height:104px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    transition:background .2s ease, box-shadow .3s ease;
+  }
+  .reveal-panel.pop{ animation: pop-in .45s cubic-bezier(.22,1.5,.4,1); box-shadow:0 0 48px 10px var(--glow-color, transparent); }
+  @keyframes pop-in{ 0%{ transform:scale(.7); opacity:0; } 60%{ transform:scale(1.06); opacity:1; } 100%{ transform:scale(1); } }
+  .reveal-panel .icon{font-size:36px;}
+  .reveal-panel .label{font-size:24px; font-weight:700; font-family:'Fraunces',serif; margin-top:6px;}
+  .reveal-panel .placeholder{color:var(--muted); font-size:14px;}
+  .history{display:flex; gap:8px; overflow-x:auto; width:100%; padding-bottom:6px; margin-bottom:22px;}
+  .history .chip{
+    flex-shrink:0; font-size:12.5px; padding:6px 12px; border-radius:999px; color:#241608; font-weight:600;
+    box-shadow:0 4px 10px rgba(0,0,0,.25);
+  }
+  #flash-overlay{ position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity .4s ease; z-index:40; }
+  details.rules{ width:100%; text-align:left; background:var(--surface); border-radius:14px; padding:14px 16px; }
+  details.rules summary{cursor:pointer; font-weight:600;}
+  details.rules ol{margin:10px 0 0; padding-left:20px; font-size:14px; color:var(--muted); line-height:1.6;}
+
+  /* PLAYER SCREEN */
+  #screen-player{align-items:stretch;}
+  .answer-card{
+    border-radius:18px; padding:16px 16px 14px; margin-bottom:18px; box-shadow:var(--shadow);
+    background-image: linear-gradient(var(--surface), var(--surface)),
+      linear-gradient(120deg,#4fbdba,#e8553d,#c44fa0,#e8a33d,#7fb069);
+    background-origin: border-box; background-clip: padding-box, border-box;
+    border:2px solid transparent;
+  }
+  .answer-card label{
+    display:block; font-family:'Fraunces',serif; font-weight:700; font-size:15.5px; margin-bottom:2px;
+  }
+  .answer-card .answer-note{ display:block; font-size:11.5px; color:var(--muted); margin-bottom:10px; }
+  .answer-row{ display:flex; align-items:center; gap:8px; }
+  #answer-input{
+    flex:1; background:var(--bg-soft); border:1px solid var(--surface-2); color:var(--cream);
+    border-radius:12px; padding:12px 14px; font-size:15px;
+  }
+  .answer-clear{
+    background:none; border:none; color:var(--muted); font-size:17px; cursor:pointer; padding:8px;
+    flex-shrink:0;
+  }
+  .name-input{
+    width:100%; background:var(--surface); border:1px solid var(--surface-2); color:var(--cream);
+    border-radius:12px; padding:12px 14px; font-size:15px; margin-bottom:16px;
+  }
+  .new-card-btn{
+    background:var(--surface); border:1px solid var(--surface-2); color:var(--cream);
+    border-radius:999px; padding:10px 18px; font-size:14px; font-weight:600; cursor:pointer;
+    margin-bottom:18px; align-self:flex-start;
+  }
+  .grid{display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:14px;}
+  .cell{
+    aspect-ratio:1; border-radius:12px; border:none; cursor:pointer; position:relative;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    color:#1c1126; font-weight:700; padding:4px; text-align:center;
+    background:var(--cell-color); opacity:.88; transition:transform .12s ease, opacity .12s ease;
+  }
+  .cell .icon{font-size:16px;}
+  .cell .label{font-size:8.8px; line-height:1.1; font-weight:700;}
+  .cell.marked{ opacity:1; transform:scale(.96); box-shadow:inset 0 0 0 3px rgba(255,255,255,.85); }
+  .cell.marked::after{
+    content:"✔"; position:absolute; top:4px; right:6px; font-size:13px; color:#1c1126;
+  }
+  .grid-hint{font-size:12.5px; color:var(--muted); text-align:center; margin-bottom:6px;}
+
+  /* BINGO MODAL */
+  .modal-backdrop{
+    display:none; position:fixed; inset:0; background:rgba(15,9,20,.78);
+    align-items:center; justify-content:center; z-index:50; padding:24px;
+  }
+  .modal-backdrop.active{display:flex;}
+  .modal-card{
+    background:var(--surface); border-radius:24px; padding:32px 24px; text-align:center;
+    max-width:340px; box-shadow:var(--shadow); position:relative; overflow:hidden;
+  }
+  .modal-card h2{font-size:34px; margin:0 0 6px;}
+  .modal-card p{color:var(--muted); margin:0 0 22px; font-size:14.5px;}
+  .modal-card button{
+    background:var(--accent); color:#241608; border:none; border-radius:999px;
+    padding:13px 28px; font-weight:700; font-size:15px; cursor:pointer;
+  }
+  .confetti{position:absolute; top:-10px; width:8px; height:14px; border-radius:2px; opacity:.95;}
+
+  @media (prefers-reduced-motion: reduce){
+    .logo-disc{animation:none;}
+    #wheel-svg{transition:none;}
+    .confetti{animation:none !important; display:none;}
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- HOME -->
+  <section class="screen active" id="screen-home">
+    <div style="margin-top:8vh;">
+      <div class="logo-disc"></div>
+      <h1>Hitster<br>Bingo</h1>
+      <p class="sub">El compañero de bolsillo para jugar bingo musical con tus cartas de Grandes Éxitos.</p>
+    </div>
+    <button class="mode-card" onclick="goTo('dj')">
+      <span class="emoji">🎚️</span>
+      <span>
+        <p class="title">Soy el DJ</p>
+        <p class="desc">Giro la ruleta y anuncio la categoría de cada ronda</p>
+      </span>
+    </button>
+    <button class="mode-card" onclick="goTo('player')">
+      <span class="emoji">🎫</span>
+      <span>
+        <p class="title">Soy jugador</p>
+        <p class="desc">Marco mi cartón a medida que acierto</p>
+      </span>
+    </button>
+    <p class="footnote">Esta app solo se encarga del bingo (categorías y cartones). Para reproducir las canciones, el DJ sigue usando sus cartas físicas con la app de Hitster o Spotify, como siempre.</p>
+  </section>
+
+  <!-- DJ -->
+  <section class="screen" id="screen-dj">
+    <div class="topbar">
+      <button class="back-btn" onclick="goTo('home')">‹</button>
+      <h2>Modo DJ</h2>
+    </div>
+    <span class="live-badge"><span class="dot"></span>PANTALLA EN VIVO</span>
+    <div class="ball-wrap">
+      <div class="wheel-glow"></div>
+      <span class="wheel-pointer">▼</span>
+      <svg id="wheel-svg" viewBox="0 0 200 200"></svg>
+    </div>
+    <button class="spin-btn" id="spin-btn" onclick="spinWheel()">Girar la ruleta 🎡</button>
+    <div class="reveal-panel" id="reveal-panel">
+      <p class="placeholder">Gira la ruleta para elegir la categoría de esta ronda</p>
+    </div>
+    <div class="history" id="history"></div>
+    <details class="rules">
+      <summary>¿Cómo se juega?</summary>
+      <ol>
+        <li>Gira la ruleta: la categoría que queda bajo la flecha es la de esta ronda.</li>
+        <li>Escanea una carta con la app de Hitster (o suena la canción en Spotify) y empieza la música.</li>
+        <li>Todos intentan adivinar esa categoría sobre la canción que suena.</li>
+        <li>Quien acierte marca, en su propio cartón, una casilla de ese color.</li>
+        <li>La primera persona en completar una fila o columna entera grita "¡Bingo!" y gana la ronda.</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- PLAYER -->
+  <section class="screen" id="screen-player">
+    <div class="topbar">
+      <button class="back-btn" onclick="goTo('home')">‹</button>
+      <h2>Mi cartón</h2>
+    </div>
+    <input class="name-input" id="player-name" placeholder="Tu nombre (opcional)" maxlength="20">
+    <button class="new-card-btn" onclick="generateCard()">🔄 Nuevo cartón</button>
+    <div class="answer-card">
+      <label for="answer-input">✍️ Tu respuesta</label>
+      <span class="answer-note">Solo para ti — nadie más la ve</span>
+      <div class="answer-row">
+        <input id="answer-input" type="text" placeholder="Escribe lo que crees que es...">
+        <button class="answer-clear" onclick="clearAnswer()" aria-label="Borrar respuesta">✕</button>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="grid-hint">Toca una casilla cuando aciertes esa categoría.</p>
+  </section>
+
+</div>
+
+<div id="flash-overlay"></div>
+
+<div class="modal-backdrop" id="bingo-modal">
+  <div class="modal-card" id="modal-card">
+    <h2>¡BINGO! 🎉</h2>
+    <p id="modal-text">Completaste una línea entera.</p>
+    <button onclick="closeModalAndReset()">Jugar otra vez</button>
+  </div>
+</div>
+
+<script>
+  const ALL_CATS = [
+    {label:'Década', icon:'🕰️', color:'#4fbdba'},
+    {label:'Cantante o grupo', icon:'🎤', color:'#e8553d'},
+    {label:'Nombre de la canción', icon:'🎶', color:'#c44fa0'},
+    {label:'Año exacto', icon:'🔢', color:'#e8a33d'},
+    {label:'¿Antes o después del 2000?', icon:'📅', color:'#7fb069'}
+  ];
+  const N = ALL_CATS.length;
+  const WHEEL_STEP = 360 / N;
+
+  let wheelDeg = 0;
+  let history = [];
+  let card = null; // {grid: [[idx]], marks:[[bool]]}
+
+  function clearAnswer(){
+    const el = document.getElementById('answer-input');
+    el.value = '';
+    el.focus();
+  }
+
+  function goTo(screen){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('screen-'+screen).classList.add('active');
+    if(screen==='player' && !card) generateCard();
+  }
+
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  function buildLatinSquare(){
+    let base = [];
+    for(let i=0;i<N;i++){
+      base.push([]);
+      for(let j=0;j<N;j++){ base[i].push((i+j)%N); }
+    }
+    const perm = shuffle([...Array(N).keys()]);
+    base = base.map(row=>row.map(v=>perm[v]));
+    base = shuffle(base);
+    const colOrder = shuffle([...Array(N).keys()]);
+    base = base.map(row=> colOrder.map(ci=>row[ci]));
+    return base;
+  }
+
+  function generateCard(){
+    const grid = buildLatinSquare();
+    const marks = grid.map(row=>row.map(()=>false));
+    card = {grid, marks};
+    renderCard();
+  }
+
+  function renderCard(){
+    const cats = ALL_CATS;
+    const gridEl = document.getElementById('grid');
+    gridEl.innerHTML = '';
+    card.grid.forEach((row,r)=>{
+      row.forEach((catIdx,c)=>{
+        const cat = cats[catIdx];
+        const btn = document.createElement('button');
+        btn.className = 'cell' + (card.marks[r][c] ? ' marked' : '');
+        btn.style.setProperty('--cell-color', cat.color);
+        btn.innerHTML = `<span class="icon">${cat.icon}</span><span class="label">${cat.label}</span>`;
+        btn.onclick = ()=>toggleCell(r,c);
+        gridEl.appendChild(btn);
+      });
+    });
+  }
+
+  function toggleCell(r,c){
+    card.marks[r][c] = !card.marks[r][c];
+    renderCard();
+    checkBingo();
+  }
+
+  function checkBingo(){
+    const n = card.grid.length;
+    for(let r=0;r<n;r++){
+      if(card.marks[r].every(Boolean)){ showBingo('fila'); return; }
+    }
+    for(let c=0;c<n;c++){
+      let full = true;
+      for(let r=0;r<n;r++){ if(!card.marks[r][c]) full = false; }
+      if(full){ showBingo('columna'); return; }
+    }
+  }
+
+  function showBingo(tipo){
+    const name = document.getElementById('player-name').value.trim();
+    document.getElementById('modal-text').textContent =
+      (name ? name + ', completaste' : 'Completaste') + ' una ' + tipo + ' entera.';
+    document.getElementById('bingo-modal').classList.add('active');
+    launchConfetti();
+    playChime();
+  }
+
+  function closeModalAndReset(){
+    document.getElementById('bingo-modal').classList.remove('active');
+    document.querySelectorAll('.confetti').forEach(el=>el.remove());
+    generateCard();
+  }
+
+  function launchConfetti(){
+    const colors = ['#4fbdba','#e8553d','#e8a33d','#c44fa0','#7fb069'];
+    const card_ = document.getElementById('modal-card');
+    for(let i=0;i<18;i++){
+      const el = document.createElement('div');
+      el.className = 'confetti';
+      el.style.left = Math.random()*100+'%';
+      el.style.background = colors[Math.floor(Math.random()*colors.length)];
+      el.style.animation = `fall ${0.9+Math.random()*0.6}s ease-in ${Math.random()*0.3}s forwards`;
+      card_.appendChild(el);
+    }
+  }
+
+  const styleEl = document.createElement('style');
+  styleEl.textContent = `@keyframes fall{ to{ transform:translateY(340px) rotate(280deg); opacity:0; } }`;
+  document.head.appendChild(styleEl);
+
+  function playChime(){
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [523.25, 659.25, 783.99];
+      notes.forEach((freq, i)=>{
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        const start = ctx.currentTime + i*0.12;
+        gain.gain.exponentialRampToValueAtTime(0.18, start+0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start+0.35);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start+0.4);
+      });
+    }catch(e){}
+  }
+
+  function polarPoint(cx, cy, r, angleDeg){
+    const rad = angleDeg * Math.PI / 180;
+    return { x: cx + r * Math.sin(rad), y: cy - r * Math.cos(rad) };
+  }
+
+  function buildWheel(){
+    const cx = 100, cy = 100, r = 96, iconR = 60;
+    const svg = document.getElementById('wheel-svg');
+    let markup = '';
+    ALL_CATS.forEach((cat, i)=>{
+      const a0 = i * WHEEL_STEP;
+      const a1 = (i + 1) * WHEEL_STEP;
+      const p0 = polarPoint(cx, cy, r, a0);
+      const p1 = polarPoint(cx, cy, r, a1);
+      markup += `<path d="M ${cx} ${cy} L ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} A ${r} ${r} 0 0 1 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} Z" fill="${cat.color}" stroke="#1f1426" stroke-width="1.5"/>`;
+      const mid = a0 + WHEEL_STEP / 2;
+      const ip = polarPoint(cx, cy, iconR, mid);
+      markup += `<text x="${ip.x.toFixed(2)}" y="${ip.y.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${cat.icon}</text>`;
+    });
+    markup += `<circle cx="${cx}" cy="${cy}" r="14" fill="#1f1426" stroke="#f4ecdf" stroke-width="2"/>`;
+    svg.innerHTML = markup;
+  }
+
+  function spinWheel(){
+    const btn = document.getElementById('spin-btn');
+    const svg = document.getElementById('wheel-svg');
+    btn.disabled = true;
+    document.getElementById('reveal-panel').style.background = 'var(--surface)';
+    document.getElementById('reveal-panel').innerHTML = '<p class="placeholder">Girando…</p>';
+
+    const targetIndex = Math.floor(Math.random() * N);
+    const centerAngle = targetIndex * WHEEL_STEP + WHEEL_STEP / 2;
+    const targetMod = ((360 - centerAngle) % 360 + 360) % 360;
+    const currentMod = ((wheelDeg % 360) + 360) % 360;
+    const diff = ((targetMod - currentMod) % 360 + 360) % 360;
+    wheelDeg += 360 * 4 + diff;
+    svg.style.transform = `rotate(${wheelDeg}deg)`;
+
+    setTimeout(()=>{
+      const chosen = ALL_CATS[targetIndex];
+      const panel = document.getElementById('reveal-panel');
+      panel.classList.remove('pop');
+      panel.innerHTML =
+        `<span class="icon">${chosen.icon}</span><span class="label">${chosen.label}</span>`;
+      panel.style.background = chosen.color;
+      panel.style.color = '#1c1126';
+      panel.style.setProperty('--glow-color', chosen.color);
+      void panel.offsetWidth;
+      panel.classList.add('pop');
+
+      const flash = document.getElementById('flash-overlay');
+      flash.style.background = chosen.color;
+      flash.style.opacity = '.35';
+      setTimeout(()=>{ flash.style.opacity = '0'; }, 220);
+
+      history.unshift(chosen);
+      if(history.length>8) history.pop();
+      renderHistory();
+      btn.disabled = false;
+    }, 3400);
+  }
+
+  buildWheel();
+
+  function renderHistory(){
+    const el = document.getElementById('history');
+    el.innerHTML = '';
+    history.forEach(cat=>{
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.style.background = cat.color;
+      chip.textContent = cat.icon + ' ' + cat.label;
+      el.appendChild(chip);
+    });
+  }
+</script>
+</body>
+</html>
